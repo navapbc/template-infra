@@ -67,9 +67,13 @@ jobs:
 
       - name: Deploy release
         id: deploy-release
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          IMAGE_TAG: ${{ needs.database-migrations.outputs.commit_hash }}
         run: |
-          make release-deploy APP_NAME=${{ inputs.app_name }} ENVIRONMENT=${{ inputs.environment }} IMAGE_TAG=${{ needs.database-migrations.outputs.commit_hash }}
-          service_endpoint=$(terraform -chdir="infra/${{ inputs.app_name }}/service" output -raw service_endpoint)
+          make release-deploy APP_NAME="${APP_NAME}" ENVIRONMENT="${ENVIRONMENT}" IMAGE_TAG="${IMAGE_TAG}"
+          service_endpoint=$(terraform -chdir="infra/${APP_NAME}/service" output -raw service_endpoint)
           echo "service_endpoint=${service_endpoint}"
           echo "service_endpoint=${service_endpoint}" >> "$GITHUB_OUTPUT"
 

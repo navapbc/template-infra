@@ -65,8 +65,10 @@ jobs:
 
       - name: List PR workspaces
         run: |
-          ./bin/${{ matrix.scan_script }} ${{ matrix.app_name }}
+          "./bin/${SCAN_SCRIPT}" "${APP_NAME}"
         env:
+          SCAN_SCRIPT: ${{ matrix.scan_script }}
+          APP_NAME: ${{ matrix.app_name }}
           GH_TOKEN: ${{ github.token }}
           TF_IN_AUTOMATION: "true"
 

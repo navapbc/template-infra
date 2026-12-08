@@ -57,12 +57,16 @@ jobs:
       - name: Update environment
         id: update-environment
         run: |
-          ./bin/update-pr-environment "${{ inputs.app_name }}" "${{ inputs.environment }}" "${{ inputs.pr_number }}" "${{ inputs.commit_hash }}"
-          service_endpoint=$(terraform -chdir="infra/${{ inputs.app_name }}/service" output -raw service_endpoint)
+          ./bin/update-pr-environment "${APP_NAME}" "${ENVIRONMENT}" "${PR_NUMBER}" "${COMMIT_HASH}"
+          service_endpoint=$(terraform -chdir="infra/${APP_NAME}/service" output -raw service_endpoint)
           echo "service_endpoint=${service_endpoint}"
           echo "service_endpoint=${service_endpoint}" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
+          APP_NAME: ${{ inputs.app_name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          COMMIT_HASH: ${{ inputs.commit_hash }}
 
   e2e-tests:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise

@@ -34,14 +34,17 @@ jobs:
           aws-secret-access-key: ${{ secrets.TESTER_AWS_SECRET_ACCESS_KEY }}
 
       - name: Run cleanup script
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          PROJECT_NAME: ${{ inputs.project_name }}
         run: |
           args=()
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${DRY_RUN}" = "true" ]; then
             args+=(--dry-run)
           fi
 
-          if [ -n "${{ inputs.project_name }}" ]; then
-            args+=("${{ inputs.project_name }}")
+          if [ -n "${PROJECT_NAME}" ]; then
+            args+=("${PROJECT_NAME}")
           fi
 
           ./template-only-bin/cleanup-test-resources "${args[@]}"

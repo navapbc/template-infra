@@ -54,5 +54,9 @@ jobs:
           environment: ${{ inputs.environment }}
 
       - name: Run migrations
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.commit_hash }}
         run: |
-          make release-run-database-migrations APP_NAME=${{ inputs.app_name }} ENVIRONMENT=${{ inputs.environment }} IMAGE_TAG=${{ needs.build-and-publish.outputs.commit_hash }}
+          make release-run-database-migrations APP_NAME="${APP_NAME}" ENVIRONMENT="${ENVIRONMENT}" IMAGE_TAG="${IMAGE_TAG}"
