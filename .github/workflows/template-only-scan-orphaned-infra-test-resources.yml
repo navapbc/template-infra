@@ -6,17 +6,23 @@ on:
     # Run every day at 08:00 UTC (4:00am ET, 1:00am PT)
     - cron: "0 8 * * *"
 
+permissions: {}
+
 jobs:
   scan:
     name: Scan for orphaned test resources
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-region: us-east-1
           aws-access-key-id: ${{ secrets.TESTER_AWS_ACCESS_KEY_ID }}

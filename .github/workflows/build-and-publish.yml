@@ -27,9 +27,13 @@ on:
         required: true
         type: string
 
+permissions: {}
+
 jobs:
   get-commit-hash:
     name: Get commit hash
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     outputs:
@@ -39,6 +43,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
 
       - name: Get commit hash
         id: get-commit-hash
@@ -62,6 +67,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
 
       - name: Set up Terraform
         uses: ./.github/actions/setup-terraform
@@ -74,8 +80,11 @@ jobs:
 
       - name: Check if image is already published
         id: check-image-published
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          COMMIT_HASH: ${{ needs.get-commit-hash.outputs.commit_hash }}
         run: |
-          is_image_published=$(./bin/is-image-published "${{ inputs.app_name }}" "${{ needs.get-commit-hash.outputs.commit_hash }}")
+          is_image_published=$(./bin/is-image-published "${APP_NAME}" "${COMMIT_HASH}")
           echo "Is image published: $is_image_published"
           echo "is_image_published=$is_image_published" >> "$GITHUB_OUTPUT"
 
@@ -88,4 +97,6 @@ jobs:
 
       - name: Publish release
         if: steps.check-image-published.outputs.is_image_published == 'false'
-        run: make APP_NAME=${{ inputs.app_name }} release-publish
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+        run: make APP_NAME="${APP_NAME}" release-publish

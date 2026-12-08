@@ -2,6 +2,12 @@ name: Deploy
 
 on:
   workflow_call:
+    secrets:
+      # Passed on to send-system-notification.yml
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN:
+        required: false
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID:
+        required: false
     inputs:
       app_name:
         description: "name of application folder under infra directory"
@@ -22,11 +28,16 @@ on:
 
 concurrency: cd-${{inputs.app_name}}-${{ inputs.environment }}
 
+permissions: {}
+
 jobs:
   # Don't need to call the build-and-publish workflow since the database-migrations
   # workflow already calls it
   database-migrations:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/database-migrations.yml
     with:
       app_name: ${{ inputs.app_name }}
@@ -47,6 +58,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Terraform
         uses: ./.github/actions/setup-terraform
@@ -59,14 +72,20 @@ jobs:
 
       - name: Deploy release
         id: deploy-release
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          IMAGE_TAG: ${{ needs.database-migrations.outputs.commit_hash }}
         run: |
-          make release-deploy APP_NAME=${{ inputs.app_name }} ENVIRONMENT=${{ inputs.environment }} IMAGE_TAG=${{ needs.database-migrations.outputs.commit_hash }}
-          service_endpoint=$(terraform -chdir="infra/${{ inputs.app_name }}/service" output -raw service_endpoint)
+          make release-deploy APP_NAME="${APP_NAME}" ENVIRONMENT="${ENVIRONMENT}" IMAGE_TAG="${IMAGE_TAG}"
+          service_endpoint=$(terraform -chdir="infra/${APP_NAME}/service" output -raw service_endpoint)
           echo "service_endpoint=${service_endpoint}"
           echo "service_endpoint=${service_endpoint}" >> "$GITHUB_OUTPUT"
 
   e2e:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
 
     # By default, don't run e2e tests on production to avoid generating
     # junk data that may interfere with production metrics and business operations
@@ -79,11 +98,15 @@ jobs:
 
   notify:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
     needs: e2e
     if: failure()
     uses: ./.github/workflows/send-system-notification.yml
     with:
       channel: "workflow-failures"
       message: "❌ [Failed deploying ${{ inputs.version }} to ${{ inputs.app_name }} ${{ inputs.environment }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-    secrets: inherit
+    secrets:
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN }}
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID }}
     

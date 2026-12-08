@@ -15,31 +15,40 @@ on:
         default: true
         type: boolean
 
+permissions: {}
+
 jobs:
   cleanup:
     name: Cleanup Test Resources
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-region: us-east-1
           aws-access-key-id: ${{ secrets.TESTER_AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.TESTER_AWS_SECRET_ACCESS_KEY }}
 
       - name: Run cleanup script
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          PROJECT_NAME: ${{ inputs.project_name }}
         run: |
           args=()
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${DRY_RUN}" = "true" ]; then
             args+=(--dry-run)
           fi
 
-          if [ -n "${{ inputs.project_name }}" ]; then
-            args+=("${{ inputs.project_name }}")
+          if [ -n "${PROJECT_NAME}" ]; then
+            args+=("${PROJECT_NAME}")
           fi
 
           ./template-only-bin/cleanup-test-resources "${args[@]}"

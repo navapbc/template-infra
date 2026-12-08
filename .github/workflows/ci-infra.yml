@@ -8,11 +8,17 @@ on:
       - bin/**
       - infra/**
       - .github/workflows/**
+      - .github/actions/**
+      - .github/zizmor.yml
   pull_request:
     paths:
       - bin/**
       - infra/**
       - .github/workflows/**
+      - .github/actions/**
+      - .github/zizmor.yml
+
+permissions: {}
 
 jobs:
   lint-github-actions:
@@ -20,9 +26,13 @@ jobs:
     # This job configuration is largely copied from https://github.com/rhysd/actionlint/blob/main/docs/usage.md#use-actionlint-on-github-actions
     name: Lint GitHub Actions workflows
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Download actionlint
         id: get_actionlint
@@ -30,15 +40,41 @@ jobs:
         shell: bash
 
       - name: Check workflow files
-        run: ${{ steps.get_actionlint.outputs.executable }} -color
+        env:
+          ACTIONLINT: ${{ steps.get_actionlint.outputs.executable }}
+        run: '"$ACTIONLINT" -color'
         shell: bash
+
+  lint-github-actions-security:
+    # Check workflows and actions for security problems using https://github.com/zizmorcore/zizmor.
+    # Its settings, including which actions must be pinned to a commit SHA, are in .github/zizmor.yml.
+    name: Lint GitHub Actions security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # The image is pinned by digest. Keep the tag and digest together when updating.
+      # --offline skips the audits that call the GitHub API, so the job needs no token.
+      - name: Run zizmor
+        uses: docker://ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+        with:
+          args: --offline --format github .
 
   lint-scripts:
     name: Lint scripts
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Shellcheck
         run: make infra-lint-scripts
@@ -46,9 +82,13 @@ jobs:
   check-terraform-format:
     name: Check Terraform format
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Terraform
         uses: ./.github/actions/setup-terraform
@@ -61,9 +101,13 @@ jobs:
   validate-terraform:
     name: Validate Terraform modules
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Terraform
         uses: ./.github/actions/setup-terraform
@@ -74,12 +118,16 @@ jobs:
   check-compliance-with-checkov:
     name: Check compliance with checkov
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Run Checkov check
-        uses: bridgecrewio/checkov-action@v12.3115.0
+        uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa # v12.3139.0
         with:
           directory: infra
           framework: terraform
@@ -95,8 +143,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Run tfsec check
-        uses: aquasecurity/tfsec-pr-commenter-action@v1.2.0
+        uses: aquasecurity/tfsec-pr-commenter-action@1015a3975c7f1400ee4d9f423a7786a3df9fcbec # v1.2.0
         with:
           github_token: ${{ github.token }}

@@ -9,9 +9,13 @@ on:
     # Run every day at 07:30 UTC (3:30am ET, 12:30am PT) after engineers are likely done with work
     - cron: "30 7 * * *"
 
+permissions: {}
+
 jobs:
   get-app-names:
     name: Get app names
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     outputs:
@@ -19,6 +23,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Get app names
         id: get-app-names
@@ -49,6 +55,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Terraform
         uses: ./.github/actions/setup-terraform
@@ -61,17 +69,23 @@ jobs:
 
       - name: List PR workspaces
         run: |
-          ./bin/${{ matrix.scan_script }} ${{ matrix.app_name }}
+          "./bin/${SCAN_SCRIPT}" "${APP_NAME}"
         env:
+          SCAN_SCRIPT: ${{ matrix.scan_script }}
+          APP_NAME: ${{ matrix.app_name }}
           GH_TOKEN: ${{ github.token }}
           TF_IN_AUTOMATION: "true"
 
   notify:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
     needs: scan
     if: failure()
     uses: ./.github/workflows/send-system-notification.yml
     with:
       channel: "workflow-failures"
       message: "🧹 [Orphaned PR environments for ${{ github.repository }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-    secrets: inherit
+    secrets:
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN }}
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID }}

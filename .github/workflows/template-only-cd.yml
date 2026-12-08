@@ -9,9 +9,13 @@ on:
 # Only allow one workflow at a time to prevent race conditions when pushing changes to the project repo
 concurrency: platform-template-only-cd
 
+permissions: {}
+
 jobs:
   deploy:
     name: Deploy to ${{ matrix.project_repo }}
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     strategy:
@@ -27,6 +31,8 @@ jobs:
           path: project-repo
           repository: ${{ matrix.project_repo }}
           token: ${{ secrets.PLATFORM_BOT_GITHUB_TOKEN }}
+          # a later step pushes to the project repo with this credential
+          persist-credentials: true
 
       - name: Set up navapbc/platform-cli
         uses: navapbc/platform-cli/.github/actions/setup-cli@e565096992407a70e73e5a85167421f9bd85addb
@@ -46,6 +52,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: template-infra
+          persist-credentials: false
 
       - name: Install example app
         if: "${{ matrix.project_repo == 'navapbc/platform-test' }}"

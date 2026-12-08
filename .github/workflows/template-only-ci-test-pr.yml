@@ -21,7 +21,10 @@ on:
   #     - "**"
   #     - "!**template-only**"
   #     - "copier.yml"
-  pull_request_target:
+  # pull_request_target runs this workflow from the base branch, not the PR's
+  # code. It only closes the matching test PR and never checks out the PR's
+  # code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [closed]
 
 # all access is via `PLATFORM_BOT_GITHUB_TOKEN`
@@ -38,16 +41,18 @@ jobs:
       - id: get-params-step
         env:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
+          SRC_BRANCH_NAME_INPUT: ${{ inputs.src_branch_name }}
+          DEST_BRANCH_NAME_INPUT: ${{ inputs.dest_branch_name }}
         run: |
-          src_branch_name="${{ inputs.src_branch_name || env.GITHUB_HEAD_REF }}"
+          src_branch_name="${SRC_BRANCH_NAME_INPUT:-${GITHUB_HEAD_REF}}"
 
           echo "src_branch_name=${src_branch_name}"
           echo "src_branch_name=${src_branch_name}" >> "$GITHUB_OUTPUT"
 
-          if [[ -n "${{ inputs.dest_branch_name  }}" ]]; then
-            dest_branch_name="${{ inputs.dest_branch_name }}"
+          if [[ -n "${DEST_BRANCH_NAME_INPUT}" ]]; then
+            dest_branch_name="${DEST_BRANCH_NAME_INPUT}"
           else
-            dest_branch_name="test-pr|${{ github.repository }}|${src_branch_name}"
+            dest_branch_name="test-pr|${GITHUB_REPOSITORY}|${src_branch_name}"
           fi
 
           echo "dest_branch_name=${dest_branch_name}"

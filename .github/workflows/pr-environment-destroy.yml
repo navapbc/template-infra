@@ -15,6 +15,8 @@ on:
 
 concurrency: pr-environment-${{ inputs.app_name }}-${{ inputs.pr_number }}
 
+permissions: {}
+
 jobs:
   destroy:
     name: Destroy environment
@@ -28,6 +30,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Terraform
         uses: ./.github/actions/setup-terraform
@@ -39,6 +43,9 @@ jobs:
           environment: ${{ inputs.environment }}
 
       - name: Destroy environment
-        run: ./bin/destroy-pr-environment "${{ inputs.app_name }}" "${{ inputs.environment }}" "${{ inputs.pr_number }}"
+        run: ./bin/destroy-pr-environment "${APP_NAME}" "${ENVIRONMENT}" "${PR_NUMBER}"
         env:
           GH_TOKEN: ${{ github.token }}
+          APP_NAME: ${{ inputs.app_name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          PR_NUMBER: ${{ inputs.pr_number }}

@@ -21,9 +21,13 @@ on:
         required: false
         type: string
 
+permissions: {}
+
 jobs:
   e2e:
     name: E2E tests (${{ matrix.shard }} of ${{ matrix.total_shards }})
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     strategy:
@@ -35,6 +39,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -42,12 +48,17 @@ jobs:
           node-version: lts/*
 
       - name: Run e2e tests (Shard ${{ matrix.shard }}/${{ matrix.total_shards }})
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          BASE_URL: ${{ inputs.service_endpoint }}
+          CURRENT_SHARD: ${{ matrix.shard }}
+          TOTAL_SHARDS: ${{ matrix.total_shards }}
         run: |
           make e2e-test \
-              APP_NAME=${{ inputs.app_name }} \
-              BASE_URL=${{ inputs.service_endpoint }} \
-              CURRENT_SHARD=${{ matrix.shard }} \
-              TOTAL_SHARDS=${{ matrix.total_shards }}
+              APP_NAME="${APP_NAME}" \
+              BASE_URL="${BASE_URL}" \
+              CURRENT_SHARD="${CURRENT_SHARD}" \
+              TOTAL_SHARDS="${TOTAL_SHARDS}"
 
       - name: Verify blob report directory after tests
         run: |
@@ -63,6 +74,8 @@ jobs:
 
   create-report:
     name: E2E test report
+    permissions:
+      contents: read
     if: ${{ !cancelled() }}
     needs: e2e
     runs-on: ubuntu-latest
@@ -70,6 +83,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

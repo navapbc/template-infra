@@ -19,14 +19,16 @@ runs:
 
     - id: get-image-identifier
       shell: bash
+      env:
+        APP_NAME: ${{ inputs.app_name }}
       run: |
-        IMAGE_NAME=$(make APP_NAME=${{ inputs.app_name }} release-image-name)
+        IMAGE_NAME=$(make APP_NAME="${APP_NAME}" release-image-name)
         IMAGE_TAG=$(make release-image-tag)
         echo "image=$IMAGE_NAME:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
 
     - name: Set up Docker Buildx
       id: buildx
-      uses: docker/setup-buildx-action@v4
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
     - name: Restore from Cache
       id: cache-buildx
@@ -44,8 +46,10 @@ runs:
 
     - name: Build and tag Docker image for scanning
       shell: bash
+      env:
+        APP_NAME: ${{ inputs.app_name }}
       run: |
-        make APP_NAME=${{ inputs.app_name }} release-build OPTS="\
+        make APP_NAME="${APP_NAME}" release-build OPTS="\
         --cache-from=type=local,src=/tmp/.buildx-cache \
         --cache-to=type=local,dest=/tmp/.buildx-cache-new,mode=max \
         --load"
@@ -58,6 +62,8 @@ runs:
 
     - name: List layers in the docker image
       shell: bash
+      env:
+        IMAGE: ${{ steps.get-image-identifier.outputs.image }}
       run: |
-        docker inspect ${{ steps.get-image-identifier.outputs.image }} \
+        docker inspect "${IMAGE}" \
         | jq -r '.[] | .RootFS.Layers | to_entries[] | "\(.key): \(.value)"'

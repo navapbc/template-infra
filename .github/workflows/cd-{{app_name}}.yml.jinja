@@ -44,12 +44,19 @@ on:
         default: "main"
         description: Tag or branch or SHA to deploy
 
+permissions: {}
+
 jobs:
   deploy:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       app_name: "{{ app_name }}"
       environment: ${{'{{'}} inputs.environment || 'dev' {{'}}'}}
       version: ${{'{{'}} inputs.version || 'main' {{'}}'}}
-    secrets: inherit
+    secrets:
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN: ${{'{{'}} secrets.SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN {{'}}'}}
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID: ${{'{{'}} secrets.SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID {{'}}'}}
