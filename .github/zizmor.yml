@@ -1,0 +1,28 @@
+# Configuration for zizmor, which the "Lint GitHub Actions security" job in
+# ci-infra.yml runs. https://docs.zizmor.sh/configuration/
+rules:
+  # Third-party actions must be pinned to a full commit SHA, because a tag or
+  # branch can be moved to point at different code. Actions published by GitHub
+  # itself may use a version tag.
+  unpinned-uses:
+    config:
+      policies:
+        actions/*: ref-pin
+        github/*: ref-pin
+        "*": hash-pin
+
+  # send-system-notification.yml reads each channel's Slack secrets by the
+  # names in infra/project-config/system_notifications.tf. Reading a secret by
+  # a computed name gives the job every secret it can see: only the ones it
+  # declares when another workflow calls it, but all of them when it's run by
+  # hand. The job runs only terraform and the pinned Slack action.
+  overprovisioned-secrets:
+    ignore:
+      - send-system-notification.yml
+
+  # This audit wants same-repo actions and reusable workflows referenced as
+  # "$/path" instead of "./path". actionlint doesn't accept "$/" yet
+  # (https://github.com/rhysd/actionlint/issues/780), so it stays off until it
+  # does.
+  self-repository:
+    disable: true

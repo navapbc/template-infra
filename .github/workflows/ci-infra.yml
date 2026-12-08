@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Run Checkov check
-        uses: bridgecrewio/checkov-action@v12.3115.0
+        uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa # v12.3139.0
         with:
           directory: infra
           framework: terraform
@@ -97,6 +97,6 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Run tfsec check
-        uses: aquasecurity/tfsec-pr-commenter-action@v1.2.0
+        uses: aquasecurity/tfsec-pr-commenter-action@1015a3975c7f1400ee4d9f423a7786a3df9fcbec # v1.2.0
         with:
           github_token: ${{ github.token }}
