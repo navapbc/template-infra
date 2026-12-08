@@ -86,4 +86,6 @@ jobs:
     with:
       channel: "workflow-failures"
       message: "🔍 [Infrastructure state differs from configuration](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-    secrets: inherit
+    secrets:
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN }}
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID }}

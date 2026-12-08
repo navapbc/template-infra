@@ -23,16 +23,19 @@ runs:
     - name: Get network name from app and environment
       id: get-network-name
       if: ${{ inputs.app_name && inputs.environment }}
+      env:
+        APP_NAME: ${{ inputs.app_name }}
+        ENVIRONMENT: ${{ inputs.environment }}
       run: |
-        echo "Get network name for app_name=${{ inputs.app_name }} and environment=${{ inputs.environment }}"
+        echo "Get network name for app_name=${APP_NAME} and environment=${ENVIRONMENT}"
 
-        terraform -chdir="infra/${{ inputs.app_name }}/app-config" init > /dev/null
-        terraform -chdir="infra/${{ inputs.app_name }}/app-config" apply -auto-approve > /dev/null
+        terraform -chdir="infra/${APP_NAME}/app-config" init > /dev/null
+        terraform -chdir="infra/${APP_NAME}/app-config" apply -auto-approve > /dev/null
 
-        if [[ "${{ inputs.environment }}" == "shared" ]]; then
-          network_name=$(terraform -chdir="infra/${{ inputs.app_name }}/app-config" output -raw shared_network_name)
+        if [[ "${ENVIRONMENT}" == "shared" ]]; then
+          network_name=$(terraform -chdir="infra/${APP_NAME}/app-config" output -raw shared_network_name)
         else
-          network_name=$(terraform -chdir="infra/${{ inputs.app_name }}/app-config" output -json environment_configs | jq -r ".${{ inputs.environment }}.network_name")
+          network_name=$(terraform -chdir="infra/${APP_NAME}/app-config" output -json environment_configs | jq -r --arg env "${ENVIRONMENT}" '.[$env].network_name')
         fi
 
         echo "Network name retrieved: ${network_name}"
@@ -42,8 +45,10 @@ runs:
     - name: Get account name from network
       id: get-account-name
       if: ${{ inputs.network_name || steps.get-network-name.outputs.network_name }}
+      env:
+        NETWORK_NAME: ${{ inputs.network_name || steps.get-network-name.outputs.network_name }}
       run: |
-        network_name="${{ inputs.network_name || steps.get-network-name.outputs.network_name }}"
+        network_name="${NETWORK_NAME}"
         echo "Get account name for network: ${network_name}"
 
         terraform -chdir="infra/project-config" init > /dev/null
@@ -55,6 +60,9 @@ runs:
       shell: bash
 
     - name: Get AWS account authentication details (AWS account, IAM role, AWS region)
+      id: get-auth-details
+      env:
+        ACCOUNT_NAME: ${{ inputs.account_name || steps.get-account-name.outputs.account_name }}
       run: |
         # Get AWS account authentication details (AWS account, IAM role, AWS region)
         # associated with the application environment to figure out which AWS
@@ -62,7 +70,7 @@ runs:
 
         echo "::group::AWS account authentication details"
 
-        account_name="${{ inputs.account_name || steps.get-account-name.outputs.account_name }}"
+        account_name="${ACCOUNT_NAME}"
 
         terraform -chdir="infra/project-config" init > /dev/null
         terraform -chdir="infra/project-config" apply -auto-approve > /dev/null
@@ -84,12 +92,11 @@ runs:
 
         echo "::endgroup::"
 
-        echo "Setting env vars AWS_ROLE_TO_ASSUME and AWS_REGION..."
-        echo "AWS_ROLE_TO_ASSUME=${aws_role_to_assume}" >> "$GITHUB_ENV"
-        echo "AWS_REGION=${aws_region}" >> "$GITHUB_ENV"
+        echo "aws_role_to_assume=${aws_role_to_assume}" >> "$GITHUB_OUTPUT"
+        echo "aws_region=${aws_region}" >> "$GITHUB_OUTPUT"
       shell: bash
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
       with:
-        role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
-        aws-region: ${{ env.AWS_REGION }}
+        role-to-assume: ${{ steps.get-auth-details.outputs.aws_role_to_assume }}
+        aws-region: ${{ steps.get-auth-details.outputs.aws_region }}

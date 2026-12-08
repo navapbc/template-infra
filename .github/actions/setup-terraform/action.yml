@@ -9,8 +9,10 @@ runs:
   steps:
     - name: Get Terraform version
       id: get-terraform-version
+      env:
+        VERSION_FILE: ${{ inputs.version-file }}
       run: |
-        terraform_version="$(cat ${{ inputs.version-file }})"
+        terraform_version="$(cat "${VERSION_FILE}")"
         echo "Terraform version: ${terraform_version}"
         echo "terraform_version=${terraform_version}" >> "$GITHUB_OUTPUT"
       shell: bash

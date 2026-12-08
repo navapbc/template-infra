@@ -78,4 +78,6 @@ jobs:
     with:
       channel: "workflow-failures"
       message: "🧹 [Orphaned PR environments for ${{ github.repository }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-    secrets: inherit
+    secrets:
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN }}
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID }}

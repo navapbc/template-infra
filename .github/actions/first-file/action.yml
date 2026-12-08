@@ -33,20 +33,25 @@ runs:
     - name: Get file list
       id: file-list
       shell: bash
+      env:
+        FILES: ${{ inputs.files }}
       run: |
         # Get file list
         # https://github.com/actions/runner/issues/1877
-        files=$(printf %s "${{ inputs.files }}" | tr '\n' ' ')
+        files=$(printf %s "${FILES}" | tr '\n' ' ')
         echo "File list: ${files}"
         echo "files=${files}" >> "$GITHUB_OUTPUT"
 
     - name: Check file list
       id: find-file
       shell: bash
+      env:
+        FILES: ${{ steps.file-list.outputs.files }}
       run: |
         # Check file list
         # https://github.com/actions/runner/issues/1877
-        for f in ${{ steps.file-list.outputs.files }}; do
+        # FILES is unquoted on purpose so the shell splits it into file names
+        for f in ${FILES}; do
           if [[ -e "${f}" ]]; then
             found_file="${f}"
             break

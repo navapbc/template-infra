@@ -2,6 +2,12 @@ name: Deploy
 
 on:
   workflow_call:
+    secrets:
+      # Passed on to send-system-notification.yml
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN:
+        required: false
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID:
+        required: false
     inputs:
       app_name:
         description: "name of application folder under infra directory"
@@ -87,5 +93,7 @@ jobs:
     with:
       channel: "workflow-failures"
       message: "❌ [Failed deploying ${{ inputs.version }} to ${{ inputs.app_name }} ${{ inputs.environment }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-    secrets: inherit
+    secrets:
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN }}
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID: ${{ secrets.SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID }}
     

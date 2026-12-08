@@ -12,6 +12,14 @@ on:
         required: true
         type: string
   workflow_call:
+    secrets:
+      # The secrets named by Slack channels in
+      # infra/project-config/system_notifications.tf. Add a channel's secrets
+      # here, and to each caller, when adding a channel.
+      SYSTEM_NOTIFICATIONS_SLACK_BOT_TOKEN:
+        required: false
+      SYSTEM_NOTIFICATIONS_SLACK_CHANNEL_ID:
+        required: false
     inputs:
       channel:
         description: "Name of channel to use. Must be defined in /infra/project-config"
@@ -22,9 +30,13 @@ on:
         required: true
         type: string
 
+permissions: {}
+
 jobs:
   notify:
     name: Notify
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -36,13 +48,18 @@ jobs:
 
       - name: Get channel configuration
         id: get-channel-type
+        # Inputs are passed through env, not ${{ }} in the script, so a message
+        # with backticks or $() is sent as text instead of run
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          MESSAGE: ${{ inputs.message }}
         run: |
-          echo "Get channel type for channel=${{ inputs.channel }}"
+          echo "Get channel type for channel=${CHANNEL}"
 
           terraform -chdir="infra/project-config" init > /dev/null
           terraform -chdir="infra/project-config" apply -auto-approve > /dev/null
 
-          channel_config="$(terraform -chdir="infra/project-config" output -json system_notifications_config | jq -r '.channels."${{ inputs.channel }}"')"
+          channel_config="$(terraform -chdir="infra/project-config" output -json system_notifications_config | jq -r --arg channel "${CHANNEL}" '.channels[$channel]')"
 
           channel_type="$(echo "${channel_config}" | jq -r ".type")"
           echo "Channel type: ${channel_type}"
@@ -59,7 +76,14 @@ jobs:
 
             # Convert Markdown links in message [text](url) to Slack format <url|text>
             echo "Convert message from Markdown to Slack format"
-            echo "SLACK_MESSAGE=$(echo "${{ inputs.message }}" | sed -E 's/\[(.+)\]\((.+)\)/<\2|\1>/g')" >> "$GITHUB_ENV"
+            # The delimiter form of GITHUB_ENV keeps a multiline message whole.
+            # The delimiter is random, so no line of the message can end it.
+            delimiter="EOF_$(openssl rand -hex 16)"
+            {
+              echo "SLACK_MESSAGE<<${delimiter}"
+              echo "${MESSAGE}" | sed -E 's/\[([^]]+)\]\(([^)]+)\)/<\2|\1>/g'
+              echo "${delimiter}"
+            } >> "$GITHUB_ENV"
           fi
         shell: bash
 
@@ -68,7 +92,11 @@ jobs:
         uses: slackapi/slack-github-action@0d95c9a7becc1e6e297d76df9bc735c44f4cbcbc # v3.0.5
         with:
           method: chat.postMessage
+          # Fail the step when Slack rejects the message (e.g. not_in_channel)
+          errors: true
           token: ${{ secrets[env.SLACK_TOKEN_SECRET_NAME] }}
           payload: |
             channel: ${{ secrets[env.CHANNEL_ID_SECRET_NAME] }}
-            text: ${{ env.SLACK_MESSAGE }}
+            # Quoted as a JSON string, which YAML reads as a double-quoted
+            # string, so a ": " in the message doesn't break the payload
+            text: ${{ toJSON(env.SLACK_MESSAGE) }}
