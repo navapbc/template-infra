@@ -28,11 +28,16 @@ on:
 
 concurrency: cd-${{inputs.app_name}}-${{ inputs.environment }}
 
+permissions: {}
+
 jobs:
   # Don't need to call the build-and-publish workflow since the database-migrations
   # workflow already calls it
   database-migrations:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/database-migrations.yml
     with:
       app_name: ${{ inputs.app_name }}
@@ -79,6 +84,8 @@ jobs:
 
   e2e:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
 
     # By default, don't run e2e tests on production to avoid generating
     # junk data that may interfere with production metrics and business operations
@@ -91,6 +98,8 @@ jobs:
 
   notify:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
     needs: e2e
     if: failure()
     uses: ./.github/workflows/send-system-notification.yml

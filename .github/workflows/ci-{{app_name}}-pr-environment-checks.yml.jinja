@@ -21,9 +21,16 @@ on:
   # pull_request:
   {% endif %}
 
+permissions: {}
+
 jobs:
   update:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      repository-projects: read
     uses: ./.github/workflows/pr-environment-checks.yml
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.state == 'open'
     with:

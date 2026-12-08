@@ -21,7 +21,10 @@ on:
   #     - "**"
   #     - "!**template-only**"
   #     - "copier.yml"
-  pull_request_target:
+  # pull_request_target runs this workflow from the base branch, not the PR's
+  # code. It only closes the matching test PR and never checks out the PR's
+  # code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [closed]
 
 # all access is via `PLATFORM_BOT_GITHUB_TOKEN`

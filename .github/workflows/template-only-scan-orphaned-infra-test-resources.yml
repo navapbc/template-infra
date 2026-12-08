@@ -6,9 +6,13 @@ on:
     # Run every day at 08:00 UTC (4:00am ET, 1:00am PT)
     - cron: "0 8 * * *"
 
+permissions: {}
+
 jobs:
   scan:
     name: Scan for orphaned test resources
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:

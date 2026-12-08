@@ -10,9 +10,13 @@ on:
     # Run every day at 07:00 UTC (3am ET, 12am PT) after engineers are likely done with work
     - cron: "0 7 * * *"
 
+permissions: {}
+
 jobs:
   collect-configs:
     name: Collect configs
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     outputs:
@@ -80,6 +84,8 @@ jobs:
 
   notify:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
     needs: check
     if: failure()
     uses: ./.github/workflows/send-system-notification.yml

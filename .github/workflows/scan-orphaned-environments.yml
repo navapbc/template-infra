@@ -9,9 +9,13 @@ on:
     # Run every day at 07:30 UTC (3:30am ET, 12:30am PT) after engineers are likely done with work
     - cron: "30 7 * * *"
 
+permissions: {}
+
 jobs:
   get-app-names:
     name: Get app names
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     outputs:
@@ -74,6 +78,8 @@ jobs:
 
   notify:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
     needs: scan
     if: failure()
     uses: ./.github/workflows/send-system-notification.yml

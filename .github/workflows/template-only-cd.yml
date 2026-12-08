@@ -9,9 +9,13 @@ on:
 # Only allow one workflow at a time to prevent race conditions when pushing changes to the project repo
 concurrency: platform-template-only-cd
 
+permissions: {}
+
 jobs:
   deploy:
     name: Deploy to ${{ matrix.project_repo }}
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     strategy:

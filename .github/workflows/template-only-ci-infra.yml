@@ -18,9 +18,13 @@ on:
 # provider for github actions and only one OIDC provider can exist at a time.
 concurrency: platform-template-only-ci-infra
 
+permissions: {}
+
 jobs:
   lint:
     name: Lint template scripts
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:
@@ -33,6 +37,8 @@ jobs:
 
   test:
     name: Infra Tests
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:

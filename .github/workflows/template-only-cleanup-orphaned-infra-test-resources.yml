@@ -15,9 +15,13 @@ on:
         default: true
         type: boolean
 
+permissions: {}
+
 jobs:
   cleanup:
     name: Cleanup Test Resources
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:

@@ -21,9 +21,13 @@ on:
         required: false
         type: string
 
+permissions: {}
+
 jobs:
   e2e:
     name: E2E tests (${{ matrix.shard }} of ${{ matrix.total_shards }})
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     strategy:
@@ -70,6 +74,8 @@ jobs:
 
   create-report:
     name: E2E test report
+    permissions:
+      contents: read
     if: ${{ !cancelled() }}
     needs: e2e
     runs-on: ubuntu-latest

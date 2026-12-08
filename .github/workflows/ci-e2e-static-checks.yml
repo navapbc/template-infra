@@ -10,9 +10,13 @@ on:
       - main
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   static-checks:
     name: ${{ matrix.check.name }}
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

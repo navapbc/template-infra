@@ -6,7 +6,10 @@ on:
         required: true
         type: string
   {% if app_has_dev_env_setup %}
-  pull_request_target:
+  # pull_request_target runs this workflow from the base branch, not the PR's
+  # code, so it can destroy environments for PRs from forks too. The workflow
+  # never checks out or runs the PR's code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [closed]
   {% else %}
   # !! Once you've set up the dev environment and are ready to enable PR
@@ -20,9 +23,16 @@ on:
   #   types: [closed]
   {% endif %}
 
+permissions: {}
+
 jobs:
   destroy:
     name: " " # GitHub UI is noisy when calling reusable workflows, so use whitespace for name to reduce noise
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      repository-projects: read
     uses: ./.github/workflows/pr-environment-destroy.yml
     with:
       app_name: "{{ app_name }}"

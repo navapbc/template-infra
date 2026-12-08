@@ -13,9 +13,13 @@ defaults:
   run:
     working-directory: ./template-only-app
 
+permissions: {}
+
 jobs:
   # Run the build to make sure it doesn't fail
   build:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:
@@ -26,6 +30,8 @@ jobs:
       run: make release-build
 
   healthcheck-script-tests:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:

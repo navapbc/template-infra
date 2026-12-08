@@ -27,9 +27,13 @@ on:
         required: true
         type: string
 
+permissions: {}
+
 jobs:
   get-commit-hash:
     name: Get commit hash
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     outputs:
